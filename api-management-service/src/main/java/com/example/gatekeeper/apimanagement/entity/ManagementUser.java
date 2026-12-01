@@ -1,9 +1,17 @@
 package com.example.gatekeeper.apimanagement.entity;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.LocalDateTime;
 
+@Entity
+@Table(name = "management_users")
+@Getter
+@Setter
+@NoArgsConstructor
 public class ManagementUser {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -22,5 +30,4 @@ public class ManagementUser {
     private boolean enabled;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-
 }
