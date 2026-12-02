@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 public class Organization {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
     private String name;
     private String slug;
 
@@ -22,7 +23,7 @@ public class Organization {
     private OrganizationStatus status;
 
     private LocalDateTime createdAt;
-    private LocalDateTime updateAt;
+    private LocalDateTime updatedAt;
     private LocalDateTime deletedAt;
 
 }
