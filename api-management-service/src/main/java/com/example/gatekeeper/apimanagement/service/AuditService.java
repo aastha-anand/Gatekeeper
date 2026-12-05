@@ -13,6 +13,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import java.time.LocalDateTime;
 @Service
 public class AuditService {
+
     private final ControlPlaneAuditRecordRepository auditRecordRepository;
 
     public AuditService(ControlPlaneAuditRecordRepository auditRecordRepository){
@@ -30,13 +31,13 @@ public class AuditService {
         String actor=authentication==null?"system":authentication.getName();
 
         ControlPlaneAuditRecord record=new ControlPlaneAuditRecord();
-        Record.setOrganization(organization);
+        record.setOrganization(organization);
         record.setActor(actor);
         record.setAction(action);
         record.setResourceType(resourceType);
         record.setResourceId(resourceId);
         record.setCorrelationId(getCorrelationId());
-        record.setDurationMs((System.nanoTime() - startedAt) / 1000000);
+        record.setDurationMs((System.nanoTime() - startAt) / 1000000);
         record.setResult("SUCCESS");
         record.setDetails(details);
         record.setCreatedAt(LocalDateTime.now());
@@ -54,6 +55,5 @@ public class AuditService {
                 RequestContextHolder.getRequestAttributes())
                 .getRequest();
         return request.getHeader("X-Correlation-ID");
-    }
     }
 }

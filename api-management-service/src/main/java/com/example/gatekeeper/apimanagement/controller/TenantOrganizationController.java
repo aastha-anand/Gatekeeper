@@ -1,5 +1,6 @@
 package com.example.gatekeeper.apimanagement.controller;
 
+import com.example.gatekeeper.apimanagement.dto.request.TenantOrganizationRequest;
 import com.example.gatekeeper.apimanagement.dto.response.OrganizationResponse;
 import com.example.gatekeeper.apimanagement.service.OrganizationService;
 import jakarta.validation.Valid;
@@ -18,7 +19,7 @@ public class TenantOrganizationController {
 
     @GetMapping
     public ResponseEntity<OrganizationResponse> getOwnOrganization(){
-        return ResponseEntity.ok(organizationService.getOwnOrganization);
+        return ResponseEntity.ok(organizationService.getOwnOrganization());
     }
 
     @PutMapping

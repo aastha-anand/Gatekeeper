@@ -1,9 +1,17 @@
 package com.example.gatekeeper.apimanagement.controller;
 
+import com.example.gatekeeper.apimanagement.dto.request.RouteRequest;
+import com.example.gatekeeper.apimanagement.dto.request.RouteStatusRequest;
+import com.example.gatekeeper.apimanagement.dto.response.AuditRecordResponse;
+import com.example.gatekeeper.apimanagement.dto.response.RouteResponse;
+import com.example.gatekeeper.apimanagement.dto.response.RouteVersionResponse;
+import com.example.gatekeeper.apimanagement.service.RouteService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/tenant")
@@ -15,8 +23,8 @@ public class TenantRouteController {
         this.routeService=routeService;
     }
 
-    @PostMapping(/"routes")
-    public ResponseStatus<RouteResponse> create(
+    @PostMapping("/routes")
+    public ResponseEntity<RouteResponse> create(
             @Valid @RequestBody RouteRequest request
     ){
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -49,5 +57,14 @@ public class TenantRouteController {
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         routeService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("route-versions/{routeId}")
+    public ResponseEntity<List<RouteVersionResponse>> getVersions(@PathVariable String routeId){
+        return ResponseEntity.ok(routeService.getVersions(routeId));
+    }
+
+    public ResponseEntity<List<AuditRecordResponse>> getAuditRecords(){
+       return ResponseEntity.ok(routeService.getAuditRecords());
     }
 }
