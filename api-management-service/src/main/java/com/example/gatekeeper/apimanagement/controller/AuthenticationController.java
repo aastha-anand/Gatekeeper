@@ -4,7 +4,6 @@ import com.example.gatekeeper.apimanagement.dto.request.LoginRequest;
 import com.example.gatekeeper.apimanagement.dto.response.LoginResponse;
 import com.example.gatekeeper.apimanagement.service.AuthenticationService;
 import jakarta.validation.Valid;
-import org.apache.tomcat.util.net.openssl.ciphers.Authentication;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -13,10 +12,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/auth")
-public class AuthController {
+public class AuthenticationController {
     private final AuthenticationService authenticationService;
 
-    public AuthController(AuthenticationService authenticationService){
+    public AuthenticationController(AuthenticationService authenticationService){
         this.authenticationService=authenticationService;
     }
     @PostMapping("/login")

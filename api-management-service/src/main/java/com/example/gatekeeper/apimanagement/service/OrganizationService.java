@@ -3,12 +3,14 @@ package com.example.gatekeeper.apimanagement.service;
 import com.example.gatekeeper.apimanagement.dto.request.OrganizationRequest;
 import com.example.gatekeeper.apimanagement.dto.request.OrganizationStatusRequest;
 import com.example.gatekeeper.apimanagement.dto.request.TenantAdminRequest;
+import com.example.gatekeeper.apimanagement.dto.request.TenantOrganizationRequest;
 import com.example.gatekeeper.apimanagement.dto.response.OrganizationResponse;
 import com.example.gatekeeper.apimanagement.dto.response.TenantAdminResponse;
 import com.example.gatekeeper.apimanagement.entity.ManagementUser;
 import com.example.gatekeeper.apimanagement.entity.Organization;
 import com.example.gatekeeper.apimanagement.entity.OrganizationStatus;
 import com.example.gatekeeper.apimanagement.entity.Role;
+import com.example.gatekeeper.apimanagement.event.GatewayConfigurationEventService;
 import com.example.gatekeeper.apimanagement.exception.ApiException;
 import com.example.gatekeeper.apimanagement.repository.ManagementUserRepository;
 import com.example.gatekeeper.apimanagement.repository.OrganizationRepository;
@@ -29,14 +31,23 @@ public class OrganizationService {
     private final ManagementUserRepository managementUserRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final TenantContext tenantContext;
+    private final AuditService auditService;
+    private final GatewayConfigurationEventService configurationEventService;
 
     public OrganizationService(OrganizationRepository organizationRepository,
                                ManagementUserRepository managementUserRepository,
-                               RoleRepository roleRepository, PasswordEncoder passwordEncoder) {
+                               RoleRepository roleRepository, PasswordEncoder passwordEncoder,
+                               TenantContext tenantContext,
+                               AuditService auditService,
+                               GatewayConfigurationEventService configurationEventService) {
         this.organizationRepository = organizationRepository;
         this.managementUserRepository = managementUserRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
+        this.tenantContext= tenantContext;
+        this.auditService=auditService;
+        this.configurationEventService=configurationEventService;
     }
 
     @Transactional
@@ -53,6 +64,10 @@ public class OrganizationService {
         organization.setUpdatedAt(LocalDateTime.now());
 
         organizationRepository.save(organization);
+
+        auditService.record(organization, "CREATE_ORGANIZATION", "ORGANIZATION",
+                organization.getId().toString(), startedAt,
+                "Organization created in PENDING status");
 
         return OrganizationResponse.from(organization);
     }
@@ -84,6 +99,13 @@ public class OrganizationService {
         organization.setSlug(request.getSlug());
         organization.setUpdatedAt(LocalDateTime.now());
 
+        auditService.record(organization, "UPDATE_ORGANIZATION",
+                "ORGANIZATION", id.toString(), startedAt,
+                "Organization name and slug updated");
+
+        configurationEventService.publish("ORGANIZATION_UPDATED",
+                organization.getId(), null, null);
+
         return OrganizationResponse.from(organization);
     }
 
@@ -101,6 +123,13 @@ public class OrganizationService {
         organization.setStatus(request.getStatus());
         organization.setUpdatedAt(LocalDateTime.now());
 
+        auditService.record(organization, "CHANGE_ORGANIZATION_STATUS",
+                "ORGANIZATION", id.toString(),
+                startedAt, "Status changed to " + request.getStatus());
+
+        configurationEventService.publish("ORGANIZATION_" + request.getStatus(),
+                organization.getId(), null, null);
+
         return OrganizationResponse.from(organization);
     }
 
@@ -112,6 +141,14 @@ public class OrganizationService {
         organization.setStatus(OrganizationStatus.DELETED);
         organization.setDeletedAt(LocalDateTime.now());
         organization.setUpdatedAt(LocalDateTime.now());
+
+        auditService.record(organization, "DELETE_ORGANIZATION",
+                "ORGANIZATION", id.toString(), startedAt,
+                "Organization soft-deleted");
+
+        configurationEventService.publish("ORGANIZATION_DELETED",
+                organization.getId(), null, null);
+
     }
 
     @Transactional
@@ -142,6 +179,10 @@ public class OrganizationService {
         user.setUpdatedAt(LocalDateTime.now());
         managementUserRepository.save(user);
 
+        auditService.record(organization, "CREATE_TENANT_ADMIN",
+                "MANAGEMENT_USER", user.getId().toString(),
+                startedAt, "Tenant administrator created");
+
         return TenantAdminResponse.from(user);
     }
 
@@ -165,6 +206,10 @@ public class OrganizationService {
         user.setEnabled(request.isEnabled());
         user.setUpdatedAt(LocalDateTime.now());
 
+        auditService.record(user.getOrganization(), "UPDATE_TENANT_ADMIN",
+                "MANAGEMENT_USER", user.getId().toString(), startedAt,
+                "Tenant administrator updated");
+
         return TenantAdminResponse.from(user);
     }
 
@@ -174,7 +219,33 @@ public class OrganizationService {
 
         ManagementUser user = getTenantAdminEntity(organizationId);
 
+        auditService.record(user.getOrganization(), "DELETE_TENANT_ADMIN",
+                "MANAGEMENT_USER", user.getId().toString(), startedAt,
+                "Tenant administrator deleted");
+
         managementUserRepository.delete(user);
+    }
+
+    public OrganizationResponse updateOwnOrganization(TenantOrganizationRequest request){
+        long startAt=System.nanoTime();
+        Organization organization=tenantContext.getOrganization();
+
+        if(!organization.getName().equalsIgnoreCase(request.getName())
+        && organizationRepository.existsByNameIgnoreCase(request.getName())){
+            throw  new ApiException(HttpStatus.CONFLICT,"Organization name already exists");
+        }
+        organization.setName(request.getName());
+        organization.setUpdatedAt(LocalDateTime.now());
+
+        auditService.record(organization,"UPDATE_OWN_ORGANIZTION",
+                "ORGANIZATION", organization.getId().toString(),startAt,
+                "Tenant updated its organization name");
+        return OrganizationResponse.from(organization);
+    }
+
+    @Transactional(readOnly = true)
+    public OrganizationResponse getOwnOrganization() {
+        return OrganizationResponse.from(tenantContext.getOrganization());
     }
 
     private ManagementUser getTenantAdminEntity(Long organizationId) {
