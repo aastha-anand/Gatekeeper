@@ -1,7 +1,7 @@
 package com.example.gatekeeper.gateway.controller;
 
 
-import com.example.gatekeeper.gateway.dto.response.HealthResponse;
+import com.example.gatekeeper.gateway.dto.HealthResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
