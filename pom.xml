@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.example.gatekeeper</groupId>
+    <artifactId>gatekeeper-parent</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>GateKeeper</name>
+    <description>Custom API gateway, management control plane and event-driven analytics platform</description>
+
+    <!-- Aggregator only: every service keeps spring-boot-starter-parent as its own parent. -->
+    <modules>
+        <module>api-management-service</module>
+        <module>smart-gateway-service</module>
+        <module>analytics-service</module>
+        <module>mock-downstream-service</module>
+    </modules>
+
+    <profiles>
+        <!-- Needs Docker (Testcontainers) and the service jars, so it is opt-in: mvn verify -Pe2e -->
+        <profile>
+            <id>e2e</id>
+            <modules>
+                <module>e2e-tests</module>
+            </modules>
+        </profile>
+    </profiles>
+</project>
